@@ -8,6 +8,10 @@
 import SwiftUI
 import CoreData
 
+/// Displays the latest Core Data CloudKit sync status.
+///
+/// Supply ``iCloudSyncModel/shared`` in the environment, for example with
+/// `.environment(iCloudSyncModel.shared)`.
 @available(iOS 17.0, macOS 14, watchOS 10, tvOS 17, *)
 public struct SyncStatusView: View {
     public init() { }
@@ -28,7 +32,7 @@ public struct SyncStatusView: View {
         if syncModel.syncInProgress, let description = syncModel.lastEvent?.eventType.userDescription {
             return (description, "arrow.clockwise.icloud")
         } else if syncModel.syncError != nil {
-            return (String(localized: "iCloud Sync Failed", bundle: .module, comment: "Sync status view text option."), "xmark.icloud")
+            return (String(localized: "iCloud Sync Failed", bundle: #bundle, comment: "Sync status view text option."), "xmark.icloud")
         } else if let lastSyncDate = syncModel.lastEvent?.startDate {
             let format: Date.FormatStyle
             if Calendar.current.isDateInToday(lastSyncDate) {
@@ -36,7 +40,7 @@ public struct SyncStatusView: View {
             } else {
                 format = .init(date: .numeric, time: .shortened, capitalizationContext: .middleOfSentence)
             }
-            return (String(localized: "Last Synced: \(lastSyncDate.formatted(format))", bundle: .module, comment: "Sync status view text option."), "checkmark.icloud")
+            return (String(localized: "Last Synced: \(lastSyncDate.formatted(format))", bundle: #bundle, comment: "Sync status view text option."), "checkmark.icloud")
         } else {
             return nil
         }
@@ -49,7 +53,7 @@ public struct SyncStatusView: View {
                     .foregroundStyle(Color.accentColor)
                     .symbolVariant(.fill)
                     .font(.headline)
-                Text("iCloud Status", comment: "iCloud status view header.")
+                Text("iCloud Status", bundle: #bundle, comment: "iCloud status view header.")
                     .font(.headline)
                 HStack(spacing: 5) {
                     #if !os(watchOS) && !os(tvOS)
@@ -67,15 +71,15 @@ public struct SyncStatusView: View {
                     Button {
                         failureAlertPresented = true
                     } label: {
-                        Label(String(localized: "More Details", bundle: .module, comment: "The button title to show why an iCloud sync failed."), systemImage: "info.circle")
+                        Label(String(localized: "More Details", bundle: #bundle, comment: "The button title to show why an iCloud sync failed."), systemImage: "info.circle")
                     }
                     .labelStyle(.iconOnly)
-                    .help(String(localized: "View additional details about the sync error", bundle: .module, comment: "The help string for the button to show why an iCloud sync failed."))
+                    .help(String(localized: "View additional details about the sync error", bundle: #bundle, comment: "The help string for the button to show why an iCloud sync failed."))
                     .buttonStyle(.borderless)
                 }
             }
             .symbolRenderingMode(.hierarchical)
-            .alert(String(localized: "Sync Failed", bundle: .module, comment: "The alert title for iCloud Sync falure"), isPresented: $failureAlertPresented) {} message: {
+            .alert(String(localized: "Sync Failed", bundle: #bundle, comment: "The alert title for iCloud Sync falure"), isPresented: $failureAlertPresented) {} message: {
                 if let syncError = syncModel.syncError {
                     Text(syncError.localizedDescription)
                 }

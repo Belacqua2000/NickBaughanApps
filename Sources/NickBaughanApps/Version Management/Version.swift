@@ -67,6 +67,12 @@ extension Version: Comparable {
         lhs.thirdNumber == rhs.thirdNumber
     }
     
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(majorNumber)
+        hasher.combine(minorNumber)
+        hasher.combine(thirdNumber)
+    }
+
     public static func < (lhs: Version, rhs: Version) -> Bool {
         if lhs.majorNumber != rhs.majorNumber {
             return lhs.majorNumber < rhs.majorNumber

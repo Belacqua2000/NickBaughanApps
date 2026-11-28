@@ -2,6 +2,7 @@ import Testing
 import Foundation
 @testable import NickBaughanApps
 
+@MainActor
 struct RatingsModelTests {
     
     init() {
@@ -12,10 +13,10 @@ struct RatingsModelTests {
     }
     
     @Test
-    func testShouldPresentReviewCount() async throws {
+    func testShouldPresentReviewCount() {
         let model = RatingsModel(minimumSignificantActionCount: 5, minimumTimeSinceFirstLaunch: 84_600, minimumTimeBetweenRequests: 84_600*28)
         for _ in 0..<5 {
-            await model.appendSignificantActionCount()
+            model.appendSignificantActionCount()
         }
         
         let actionCount = UserDefaults.standard.integer(forKey: RatingsModel.significantActionCountKey)

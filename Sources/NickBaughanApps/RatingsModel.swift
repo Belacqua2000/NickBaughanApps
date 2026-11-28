@@ -9,17 +9,19 @@ import Foundation
 import StoreKit
 import OSLog
 
-/// A way to track significant actions in the app.
+/// Tracks significant actions and determines when the app can request a review.
 ///
-/// Upon app launch, make sure you call ``markFirstLaunch()``.
+/// Create the model at launch. Initialization calls ``markFirstLaunch()`` to
+/// record the first eligible review date if it has not already been recorded.
 @MainActor
 public final class RatingsModel {
     
-    /// Create a new RatingsModel to use throughout your app.  Store this as a global variable.
+    /// Creates a model and records the first launch if needed.
     ///
-    /// - Parameter minimumSignificantActionCount: The minimum amount of times you wish an action to occur before prompting for a review.
-    /// - Parameter minimumTimeSinceFirstLaunch: The minimum amount of time you wish to wait before prompting for a review after first launching the app.
-    /// - Parameter minimumTimeBetweenRequests: The minimum amount of time you wish to wait before prompting for a review after the previous review.
+    /// - Parameters:
+    ///   - minimumSignificantActionCount: The minimum accumulated action count before a request.
+    ///   - minimumTimeSinceFirstLaunch: The delay in seconds after the first initialization.
+    ///   - minimumTimeBetweenRequests: The delay in seconds after a recorded request.
     public init(minimumSignificantActionCount: Int, minimumTimeSinceFirstLaunch: TimeInterval, minimumTimeBetweenRequests: TimeInterval) {
         self.minimumSignificantActionCount = minimumSignificantActionCount
         self.minimumTimeSinceFirstLaunch = minimumTimeSinceFirstLaunch
@@ -40,9 +42,10 @@ public final class RatingsModel {
     let minimumTimeBetweenRequests: TimeInterval
     let defaults = UserDefaults.standard
     
-    /// Set the earliest review date to the time set in ``init(minimumSignificantActionCount:minimumTimeSinceFirstLaunch:minimumTimeBetweenRequests:)``.
+    /// Records the first eligible review date if the app has not launched before.
     ///
-    /// Do this as soon as the app launches.
+    /// Initialization calls this automatically. Subsequent calls leave the
+    /// existing date unchanged.
     public func markFirstLaunch() {
         if !defaults.bool(forKey: Self.appLaunchedPreviously) {
             defaults.set(true, forKey: Self.appLaunchedPreviously)
@@ -53,14 +56,15 @@ public final class RatingsModel {
         Self.logger.info("earliest review date: \(Date(timeIntervalSinceReferenceDate: self.defaults.double(forKey: Self.earliestReviewDate)))")
     }
     
-    /// Ask for a review if criteria are met.
+    /// Determines whether the app can request a review.
     ///
-    /// Conditions for reviews:
-    /// - Certain number of significant actions passed.
-    /// - Certain amount of time passed.  1 month?
-    /// - Returns: Whether to present a review request.
+    /// The accumulated action count must meet the configured minimum, and the
+    /// first-launch delay or the delay following the last recorded request must
+    /// have passed. This method does not request a review itself.
     ///
-    /// - Note: If this method returns `true` and you present a review request, be sure to call ``reviewDidPresent()`` immediately after the request is made to update the next eligible review date.
+    /// - Returns: Whether the app is eligible to make a review request.
+    /// - Note: If you make a request, call ``reviewDidPresent()`` immediately
+    ///   afterward to update the next eligible date.
     public func shouldPresentReview() -> Bool {
         let earliestReviewDate = Date(timeIntervalSinceReferenceDate: defaults.double(forKey: Self.earliestReviewDate))
         let significantActionCount = defaults.integer(forKey: Self.significantActionCountKey)
@@ -75,7 +79,9 @@ public final class RatingsModel {
         }
     }
     
-    /// Update UserDefaults with the details of the current review.
+    /// Records a review request and advances the next eligible date.
+    ///
+    /// This does not reset the accumulated significant action count.
     public func reviewDidPresent() {
         Self.logger.info("Updating review condition.")
         defaults.setValue(Date.now.addingTimeInterval(minimumTimeBetweenRequests).timeIntervalSinceReferenceDate, forKey: Self.earliestReviewDate)

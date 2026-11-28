@@ -13,6 +13,7 @@ public struct CloseButton: CustomizableToolbarContent {
     public init(title: String? = nil, toolbarPlacement: ToolbarItemPlacement? = nil) {
         if let title {
             self.title = title
+            self.hasCustomTitle = true
         }
         
         if let toolbarPlacement {
@@ -23,7 +24,8 @@ public struct CloseButton: CustomizableToolbarContent {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPresented
     
-    var title: String = String(localized: "Done", bundle: .module, comment: "The title of the close button.")
+    var title: String = String(localized: "Done", bundle: #bundle, comment: "The title of the close button.")
+    private var hasCustomTitle = false
     
     var placement: ToolbarItemPlacement = {
         #if os(watchOS)
@@ -37,7 +39,7 @@ public struct CloseButton: CustomizableToolbarContent {
     
     public var body: some CustomizableToolbarContent {
         if isPresented {
-            if #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *) {
+            if #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *), !hasCustomTitle {
                 ToolbarItem(id: "Close", placement: placement) {
                     Button(role: .close, action: dismiss.callAsFunction)
                 }
@@ -52,7 +54,7 @@ public struct CloseButton: CustomizableToolbarContent {
                         Label(title, systemImage: "xmark")
 #endif
                     }
-                    .help(Text("Dismiss the current view", bundle: .module, comment: "The help descriptor for the close button."))
+                    .help(Text("Dismiss the current view", bundle: #bundle, comment: "The help descriptor for the close button."))
 #if os(iOS) || os(visionOS)
                     .keyboardShortcut(.cancelAction)
                     .imageScale(.large)

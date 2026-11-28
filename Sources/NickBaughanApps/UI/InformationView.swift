@@ -11,11 +11,21 @@ public struct InformationView: View {
     public init(iconName: String, title: String? = nil, subtitle: Text? = nil) {
         self.iconName = iconName
         self.title = title
+        self.localizedTitle = nil
+        self.subtitle = subtitle
+    }
+
+    /// Creates an information view with a title resolved in the view's locale.
+    public init(iconName: String, localizedTitle: LocalizedStringResource, subtitle: Text? = nil) {
+        self.iconName = iconName
+        self.title = nil
+        self.localizedTitle = localizedTitle
         self.subtitle = subtitle
     }
     
     var iconName: String
     var title: String?
+    var localizedTitle: LocalizedStringResource?
     var subtitle: Text?
     
     static var size: Double {
@@ -35,7 +45,14 @@ public struct InformationView: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Color("Accent2"))
                 .accessibilityHidden(true)
-            if let title {
+            if let localizedTitle {
+                Text(localizedTitle)
+                    .font(.title2.bold())
+                    .foregroundStyle(Color("Accent2"))
+                    #if os(watchOS)
+                    .minimumScaleFactor(0.6)
+                    #endif
+            } else if let title {
                 Text(title)
                     .font(.title2.bold())
                     .foregroundStyle(Color("Accent2"))

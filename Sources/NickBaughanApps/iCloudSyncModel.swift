@@ -24,17 +24,21 @@ public class iCloudSyncModel {
     
     public static let shared: iCloudSyncModel = iCloudSyncModel()
     
-    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "iCloud Sync")
+    @ObservationIgnored private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "iCloud Sync")
     
-    private let store = iCloudStore()
+    @ObservationIgnored private let store = iCloudStore()
     
-    private var iCloudUpdateTask: Task<Void, Error>? = nil
+    @ObservationIgnored private var iCloudUpdateTask: Task<Void, Never>? = nil
     
-    func listenForiCloudUpdate() -> Task<Void, Error> {
-        return Task.detached {
-            for await notification in NotificationCenter.default.notifications(named: NSPersistentCloudKitContainer.eventChangedNotification) {
+    func listenForiCloudUpdate() -> Task<Void, Never> {
+        // Convert to the Sendable SyncEvent off the main actor, then hop to it only to update state.
+        return Task.detached { [weak self] in
+            let notifications = NotificationCenter.default.notifications(named: NSPersistentCloudKitContainer.eventChangedNotification)
+            for await notification in notifications {
                 guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey] as? NSPersistentCloudKitContainer.Event else { continue }
-                await self.updateSyncStatus(with: SyncEvent(event: event))
+                let syncEvent = SyncEvent(event: event)
+                guard let self else { return }
+                await self.updateSyncStatus(with: syncEvent)
             }
         }
     }
@@ -52,7 +56,11 @@ public class iCloudSyncModel {
     
     func loadSyncStatus() async {
         do {
-            lastEvent = try await store.load()
+            let stored = try await store.load()
+            // Don't overwrite a newer live event that arrived while loading.
+            if lastEvent == nil {
+                lastEvent = stored
+            }
         } catch {
             logger.error("\(error.localizedDescription)")
         }
@@ -68,14 +76,14 @@ public class iCloudSyncModel {
     var syncStatus: String {
         if let lastEvent {
             if lastEvent.endDate == nil && lastEvent.errorDescription == nil {
-                return "Syncing…"
+                return String(localized: "Syncing…", bundle: #bundle, comment: "Sync status while an operation is in progress.")
             } else if lastEvent.succeeded {
-                return "Synced"
+                return String(localized: "Synced", bundle: #bundle, comment: "Sync status after a successful operation.")
             } else {
-                return "Error: \(lastEvent.errorDescription ?? "")"
+                return String(localized: "Error: \(lastEvent.errorDescription ?? "")", bundle: #bundle, comment: "Sync status followed by the error description.")
             }
         } else {
-            return "Never Synced"
+            return String(localized: "Never Synced", bundle: #bundle, comment: "Sync status before the first operation.")
         }
     }
     
@@ -122,13 +130,13 @@ extension NSPersistentCloudKitContainer.EventType: @retroactive Codable {
     var userDescription: String {
         switch self {
         case .setup:
-            String(localized: "Setting Up Sync", bundle: .module, comment: "iCloud Sync Status user description")
+            String(localized: "Setting Up Sync", bundle: #bundle, comment: "iCloud Sync Status user description")
         case .import:
-            String(localized: "Downloading Data", bundle: .module, comment: "iCloud Sync Status user description")
+            String(localized: "Downloading Data", bundle: #bundle, comment: "iCloud Sync Status user description")
         case .export:
-            String(localized: "Uploading Data", bundle: .module, comment: "iCloud Sync Status user description")
+            String(localized: "Uploading Data", bundle: #bundle, comment: "iCloud Sync Status user description")
         @unknown default:
-            String(localized: "Unknown", bundle: .module, comment: "iCloud Sync Status user description")
+            String(localized: "Unknown", bundle: #bundle, comment: "iCloud Sync Status user description")
         }
     }
 }

@@ -11,7 +11,7 @@ import OSLog
 @available(iOS 17.0, tvOS 17.0, macOS 14.0, watchOS 10.0, *)
 @Observable
 @propertyWrapper
-public class Store<Item: Codable> {
+public final class Store<Item: Codable & Sendable> {
     
     public var wrappedValue: Item {
         get {
@@ -25,7 +25,7 @@ public class Store<Item: Codable> {
         }
     }
     
-    public var projectedValue: Item { wrappedValue }
+//    public var projectedValue: Item { wrappedValue }
     
     let userDefaultsKey: String
     private let store: UserDefaults

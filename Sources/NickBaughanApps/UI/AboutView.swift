@@ -14,8 +14,8 @@ import DeveloperToolsSupport
 @available(iOS 17.0, tvOS 17.0, macOS 14.0, watchOS 10.0, *)
 public struct AboutView<SectionHeader: View>: View {
     
-    /// The title of the app, expected to be a localized string.
-    var appTitle: String
+    /// The title of the app, resolved in the view's locale when localizable.
+    var appTitle: Text
     
     /// A collection of open-source frameworks used within the app.
     var frameworks: [OpenSourceFramework]
@@ -27,10 +27,12 @@ public struct AboutView<SectionHeader: View>: View {
     var sectionHeader: (Text) -> SectionHeader
     
     /// The build number of the app, retrieved from the app bundle.
-    let buildNumber: String = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"
+    let buildNumber: String = Bundle.main.infoDictionary?["CFBundleVersion"] as? String
+        ?? String(localized: "Unknown", bundle: #bundle, comment: "An unavailable app version or build number.")
     
     /// The version number of the app, retrieved from the app bundle.
-    let versionNumber: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+    let versionNumber: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        ?? String(localized: "Unknown", bundle: #bundle, comment: "An unavailable app version or build number.")
     
     /// Creates an AboutView displaying information about the app with a customizable section header view.
     ///
@@ -41,7 +43,15 @@ public struct AboutView<SectionHeader: View>: View {
     ///   - sectionHeader: A view builder that receives the default section header text (for example, "Version")
     ///     and returns a customized view to display as the section header.
     public init(appTitle: String, frameworks: [OpenSourceFramework] = [], appIcon: String, @ViewBuilder sectionHeader: @escaping (_ header: Text) -> SectionHeader) {
-        self.appTitle = appTitle
+        self.appTitle = Text(appTitle)
+        self.frameworks = frameworks
+        self.appIcon = .init(name: appIcon, bundle: .main)
+        self.sectionHeader = sectionHeader
+    }
+
+    /// Creates an AboutView with an app title resolved in the view's locale.
+    public init(localizedAppTitle: LocalizedStringResource, frameworks: [OpenSourceFramework] = [], appIcon: String, @ViewBuilder sectionHeader: @escaping (_ header: Text) -> SectionHeader) {
+        self.appTitle = Text(localizedAppTitle)
         self.frameworks = frameworks
         self.appIcon = .init(name: appIcon, bundle: .main)
         self.sectionHeader = sectionHeader
@@ -50,6 +60,11 @@ public struct AboutView<SectionHeader: View>: View {
     /// Creates an AboutView with default `Text` section headers.
     public init(appTitle: String, frameworks: [OpenSourceFramework] = [], appIcon: String) where SectionHeader == Text {
         self.init(appTitle: appTitle, frameworks: frameworks, appIcon: appIcon) { $0 }
+    }
+
+    /// Creates an AboutView with a localizable app title and default section headers.
+    public init(localizedAppTitle: LocalizedStringResource, frameworks: [OpenSourceFramework] = [], appIcon: String) where SectionHeader == Text {
+        self.init(localizedAppTitle: localizedAppTitle, frameworks: frameworks, appIcon: appIcon) { $0 }
     }
     
     /// An enumeration describing the developer's memoji images shown in the about view.
@@ -107,9 +122,9 @@ public struct AboutView<SectionHeader: View>: View {
                         .frame(width: 80)
                         .accessibilityHidden(true)
                     //                    .listRowBackground(EmptyView())
-                    Text(appTitle)
+                    appTitle
                         .font(.system(.title, weight: .bold))
-                    Text("Designed and built with love from Scotland 🏴")
+                    Text("Designed and built with love from Scotland 🏴", bundle: #bundle)
                 }
                 .multilineTextAlignment(.center)
                 .accessibilityElement(children: .combine)
@@ -142,16 +157,21 @@ public struct AboutView<SectionHeader: View>: View {
                     I am an independent app developer and have been passionate about software from a young age. Since 2019, I have been teaching myself app development, and strive to make simple and intuitive apps in my free time.
                     
                     *Nick Baughan*
-                    """
+                    """,
+                    bundle: #bundle
                 )
                 .selectable()
                 #if !os(tvOS)
                 Link(destination: .developerWebsite) {
-                    Label("Get in Touch", systemImage: "hand.wave")
+                    Label {
+                        Text("Get in Touch", bundle: #bundle)
+                    } icon: {
+                        Image(systemName: "hand.wave")
+                    }
                 }
                 #endif
             } header: {
-                sectionHeader(Text("Developer"))
+                sectionHeader(Text("Developer", bundle: #bundle))
             }
             
             /// Section listing open-source frameworks utilized by the app, if any.
@@ -161,33 +181,45 @@ public struct AboutView<SectionHeader: View>: View {
                         VStack(alignment: .leading) {
                             Text(framework.title).bold()
                             Text(framework.license.string).font(.footnote)
-                            Text(framework.description).foregroundStyle(.secondary)
+                            if let description = framework.localizedDescription {
+                                Text(description).foregroundStyle(.secondary)
+                            } else {
+                                Text(framework.description).foregroundStyle(.secondary)
+                            }
                             Link(framework.url.host()!, destination: framework.url).font(.footnote)
                                 .buttonStyle(.borderless)
-                                .accessibilityLabel("\(framework.title) Website")
+                                .accessibilityLabel(Text("\(framework.title) Website", bundle: #bundle))
                         }
                         .accessibilityElement(children: .combine)
                     }
                 } header: {
-                    sectionHeader(Text("Open-Source Frameworks"))
+                    sectionHeader(Text("Open-Source Frameworks", bundle: #bundle))
                 } footer: {
-                    Text("I'm very grateful for these tools that help to make \(appTitle) possible.")
+                    Text("I'm very grateful for these tools that help to make \(appTitle) possible.", bundle: #bundle)
                 }
             }
             
             /// Section displaying version and build number information.
             Section {
-                LabeledContent("Version", value: versionNumber)
-                    .selectable()
-                LabeledContent("Build", value: buildNumber)
-                    .selectable()
+                LabeledContent {
+                    Text(versionNumber)
+                } label: {
+                    Text("Version", bundle: #bundle)
+                }
+                .selectable()
+                LabeledContent {
+                    Text(buildNumber)
+                } label: {
+                    Text("Build", bundle: #bundle)
+                }
+                .selectable()
             } header: {
-                sectionHeader(Text("Version"))
+                sectionHeader(Text("Version", bundle: #bundle))
             }
         }
         //        .focusable()
         #if !os(macOS)
-        .navigationTitle("About")
+        .navigationTitle(Text("About", bundle: #bundle))
         #endif
         .formStyle(.grouped)
     }

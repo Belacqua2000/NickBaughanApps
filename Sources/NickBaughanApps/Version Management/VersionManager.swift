@@ -48,7 +48,10 @@ public struct VersionManager: Sendable {
         }
     }
     
-    /// This will save the current version as the most up-to-date version.
+    /// Saves the highest version in ``allVersions`` as the last seen version.
+    ///
+    /// Despite the method's name, this uses ``latestVersion``, not the app's
+    /// bundle version. If there are no versions, it clears the saved version.
     public func setCurrentVersionAsLastSaved() {
         UserDefaults.standard.set(latestVersion?.id, forKey: lastSavedVersionKey)
     }

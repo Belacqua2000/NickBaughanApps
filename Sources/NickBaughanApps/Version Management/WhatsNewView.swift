@@ -26,18 +26,26 @@ public struct WhatsNewView<SectionHeader: View>: View {
     /// Creates a What's New view with a customizable section header view.
     /// - Parameters:
     ///   - appName: The display name of your app, used in the introductory text.
-    ///   - sectionHeader: A view builder that receives the default section header text (for example, "Version 1.2.3")
-    ///     and returns a customized view to display as the section header.
-    /// - Note: Use this initializer when you want the header to be something other than plain `Text`,
-    ///   or when you want to wrap `Text` with additional layout.
+    ///   - dateStyle: A date format style. This value is currently not used by the view.
+    ///   - sectionHeader: A view builder that receives a ``Version`` and returns
+    ///     a customized section header.
     /// - Example:
     ///   ```swift
-    ///   WhatsNewView(appName: "MyApp") { header in
-    ///       header.font(.headline).foregroundStyle(.tint)
+    ///   WhatsNewView(appName: "MyApp") { version in
+    ///       Text(version.minimalDescription)
+    ///           .font(.headline)
+    ///           .foregroundStyle(.tint)
     ///   }
     ///   ```
     public init(appName: String, dateStyle: Date.FormatStyle? = nil, @ViewBuilder sectionHeader: @escaping (_ version: Version) -> SectionHeader) {
-        self.appName = appName
+        self.appName = Text(appName)
+        self.dateStyle = dateStyle
+        self.sectionHeader = sectionHeader
+    }
+
+    /// Creates a What's New view with an app name resolved in the view's locale.
+    public init(localizedAppName: LocalizedStringResource, dateStyle: Date.FormatStyle? = nil, @ViewBuilder sectionHeader: @escaping (_ version: Version) -> SectionHeader) {
+        self.appName = Text(localizedAppName)
         self.dateStyle = dateStyle
         self.sectionHeader = sectionHeader
     }
@@ -50,6 +58,13 @@ public struct WhatsNewView<SectionHeader: View>: View {
         }
     }
     
+    /// Creates a What's New view with a localizable app name and default headers.
+    public init(localizedAppName: LocalizedStringResource) where SectionHeader == Text {
+        self.init(localizedAppName: localizedAppName) { version in
+            Text(version.minimalDescription)
+        }
+    }
+
     @Environment(\.versionManager) private var versionManager
     var versions: [Version] {
         guard let versionManager else { return [] }
@@ -60,9 +75,9 @@ public struct WhatsNewView<SectionHeader: View>: View {
         }
     }
     
-    var appName: String
+    var appName: Text
     var dateStyle: Date.FormatStyle?
-    /// A builder that produces the section header view from the default header `Text`.
+    /// A builder that produces a section header view for a version.
     var sectionHeader: (Version) -> SectionHeader
     
     @State private var selectedItem: NewFeature.ID?
@@ -77,12 +92,13 @@ public struct WhatsNewView<SectionHeader: View>: View {
                         .imageScale(.large)
                         .foregroundStyle(Color.accentColor)
                     //                    .padding()
-                    Text(
-                        !versionManager.unseenVersions.isEmpty ?
-                        "Here's what has changed since you last used \(appName)."
-                        :
-                            "Here's what has recently changed with \(appName)."
-                    )
+                    Group {
+                        if !versionManager.unseenVersions.isEmpty {
+                            Text("Here's what has changed since you last used \(appName).", bundle: #bundle)
+                        } else {
+                            Text("Here's what has recently changed with \(appName).", bundle: #bundle)
+                        }
+                    }
                     .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
@@ -99,7 +115,7 @@ public struct WhatsNewView<SectionHeader: View>: View {
                 }
             }
 #if !os(tvOS)
-            .navigationTitle("What's New")
+            .navigationTitle(Text("What's New", bundle: #bundle))
 #endif
             .formStyle(.grouped)
 #if os(macOS)
@@ -114,8 +130,17 @@ struct FeatureLabel: View {
     
     var body: some View {
         Label {
-            Text(feature.title)
-            if let description = feature.description {
+            if let title = feature.localizedTitle {
+                Text(title)
+            } else {
+                Text(feature.title)
+            }
+            if let description = feature.localizedDescription {
+                Text(description)
+                    #if os(tvOS)
+                    .foregroundStyle(.secondary)
+                    #endif
+            } else if let description = feature.description {
                 Text(description)
                     #if os(tvOS)
                     .foregroundStyle(.secondary)
@@ -137,4 +162,3 @@ struct FeatureLabel: View {
         }
     }
 }
-

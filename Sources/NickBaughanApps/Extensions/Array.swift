@@ -11,9 +11,12 @@ public extension Array {
         return self[index]
     }
     
+    /// Splits the array into consecutive chunks of at most `size` elements.
+    /// - Precondition: `size` must be greater than zero.
     func chunked(into size: Int) -> [[Element]] {
-        stride(from: 0, to: count, by: size).map {
-            Array(self[$0 ..< Swift.min($0 + size, count)])
+        precondition(size > 0, "Chunk size must be greater than zero")
+        return stride(from: 0, to: count, by: size).map {
+            Array(self[$0 ..< $0 + Swift.min(size, count - $0)])
         }
     }
 }

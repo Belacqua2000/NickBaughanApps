@@ -27,12 +27,12 @@ public struct Platforms: OptionSet, Sendable, Hashable {
     /// This includes ``iOS``, ``watchOS``, and ``visionOS``.
     public static let supportsTouch: Platforms = [.iOS, .watchOS, .visionOS]
     
-    /// Devices which support touch.
+    /// Platforms which support keyboards.
     ///
     /// This includes ``iOS``, ``macOS``, and ``visionOS``.
     public static let supportsKeyboard: Platforms = [.iOS, .macOS, .visionOS]
     
-    /// Devices which support touch.
+    /// Platforms which support pointers.
     ///
     /// This includes ``iOS``, ``macOS``, and ``visionOS``.
     public static let supportsPointer: Platforms = [.iOS, .macOS, .visionOS]

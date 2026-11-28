@@ -23,6 +23,16 @@ public struct OpenSourceFramework: Identifiable, Sendable {
     public init(title: String, description: String, url: URL, license: License) {
         self.title = title
         self.description = description
+        self.localizedDescription = nil
+        self.url = url
+        self.license = license
+    }
+
+    /// Creates a framework with a description resolved in the view's locale.
+    public init(title: String, localizedDescription: LocalizedStringResource, url: URL, license: License) {
+        self.title = title
+        self.description = String(localized: localizedDescription)
+        self.localizedDescription = localizedDescription
         self.url = url
         self.license = license
     }
@@ -35,6 +45,8 @@ public struct OpenSourceFramework: Identifiable, Sendable {
     
     /// A short summary describing the framework.
     public let description: String
+
+    let localizedDescription: LocalizedStringResource?
     
     /// The canonical homepage or repository URL for the framework.
     public let url: URL
