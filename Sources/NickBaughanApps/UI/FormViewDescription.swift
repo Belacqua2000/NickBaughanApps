@@ -16,10 +16,16 @@ public struct FormViewDescription: View {
     var imageName: String
     var description: AttributedString
     public var body: some View {
-        Section { } footer: {
-            InformationView(iconName: imageName, subtitle: Text(description))
-                .foregroundStyle(.primary)
+        VStack {
+            Image(systemName: imageName)
+                .font(.largeTitle)
+                .symbolRenderingMode(.hierarchical)
+                .imageScale(.large)
+                .foregroundStyle(Color.accentColor)
+            Text(description)
+                .multilineTextAlignment(.center)
         }
+        .frame(maxWidth: .infinity)
     }
 }
 

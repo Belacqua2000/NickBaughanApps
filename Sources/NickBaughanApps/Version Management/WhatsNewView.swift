@@ -38,14 +38,14 @@ public struct WhatsNewView<SectionHeader: View>: View {
     ///   }
     ///   ```
     public init(appName: String, dateStyle: Date.FormatStyle? = nil, @ViewBuilder sectionHeader: @escaping (_ version: Version) -> SectionHeader) {
-        self.appName = Text(appName)
+        self.appName = appName
         self.dateStyle = dateStyle
         self.sectionHeader = sectionHeader
     }
 
     /// Creates a What's New view with an app name resolved in the view's locale.
     public init(localizedAppName: LocalizedStringResource, dateStyle: Date.FormatStyle? = nil, @ViewBuilder sectionHeader: @escaping (_ version: Version) -> SectionHeader) {
-        self.appName = Text(localizedAppName)
+        self.appName = String(localized: localizedAppName)
         self.dateStyle = dateStyle
         self.sectionHeader = sectionHeader
     }
@@ -75,7 +75,7 @@ public struct WhatsNewView<SectionHeader: View>: View {
         }
     }
     
-    var appName: Text
+    var appName: String
     var dateStyle: Date.FormatStyle?
     /// A builder that produces a section header view for a version.
     var sectionHeader: (Version) -> SectionHeader
@@ -85,23 +85,12 @@ public struct WhatsNewView<SectionHeader: View>: View {
     public var body: some View {
         if let versionManager {
             Form {
-                VStack {
-                    Image(systemName: "party.popper")
-                        .font(.largeTitle)
-                        .symbolRenderingMode(.hierarchical)
-                        .imageScale(.large)
-                        .foregroundStyle(Color.accentColor)
-                    //                    .padding()
-                    Group {
-                        if !versionManager.unseenVersions.isEmpty {
-                            Text("Here's what has changed since you last used \(appName).", bundle: #bundle)
-                        } else {
-                            Text("Here's what has recently changed with \(appName).", bundle: #bundle)
-                        }
-                    }
-                    .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
+                FormViewDescription(
+                    imageName: "party.popper",
+                    description: versionManager.unseenVersions.isEmpty ?
+                        AttributedString(localized: "Here's what has recently changed with \(appName).", bundle: #bundle) :
+                        AttributedString(localized: "Here's what has changed since you last used \(appName).", bundle: #bundle)
+                )
                 
                 ForEach(versions) { version in
                     Section {

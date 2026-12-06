@@ -472,7 +472,7 @@
       }
     },
     "Sync Failed" : {
-      "comment" : "The alert title for iCloud Sync falure",
+      "comment" : "The alert title for iCloud sync failure.",
       "localizations" : {
         "en-GB" : {
           "stringUnit" : {
