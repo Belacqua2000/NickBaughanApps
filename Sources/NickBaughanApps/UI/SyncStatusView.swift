@@ -17,45 +17,16 @@ public struct SyncStatusView: View {
     @State private var failureAlertPresented = false
     @Environment(iCloudSyncModel.self) private var syncModel
     
-    private var labelInfo: (title: String, iconName: String) {
-        if syncModel.syncInProgress, let event = syncModel.lastEvent {
-            return (event.eventType.userDescription, "arrow.clockwise.icloud")
-        }
-        
-        if let event = syncModel.lastEvent {
-            if !event.succeeded || event.errorDescription != nil {
-                return (
-                    String(localized: "iCloud Sync Failed", bundle: #bundle, comment: "Sync status view text option."),
-                    "xmark.icloud"
-                )
-            }
-            
-            let dateFormat: Date.FormatStyle
-            if Calendar.current.isDateInToday(event.startDate) {
-                dateFormat = .init(date: .omitted, time: .shortened, capitalizationContext: .middleOfSentence)
-            } else {
-                dateFormat = .init(date: .numeric, time: .shortened, capitalizationContext: .middleOfSentence)
-            }
-            return (
-                String(localized: "Last Synced: \(event.startDate.formatted(dateFormat))", bundle: #bundle, comment: "Sync status view text option."),
-                "checkmark.icloud"
-            )
-        }
-        
-        return (
-            String(localized: "Never Synced", bundle: #bundle, comment: "Sync status before the first operation."),
-            "icloud"
-        )
-    }
-    
     private var hasSyncFailure: Bool {
         guard let event = syncModel.lastEvent, !syncModel.syncInProgress else { return false }
         return !event.succeeded || event.errorDescription != nil
     }
     
     public var body: some View {
+        let labelInfo = syncModel.labelInfo
+
         VStack(spacing: 0) {
-            Image(systemName: labelInfo.iconName)
+            labelInfo.imageView
                 .foregroundStyle(Color.accentColor)
                 .symbolVariant(.fill)
                 .font(.headline)

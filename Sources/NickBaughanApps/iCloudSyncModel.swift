@@ -11,6 +11,12 @@ import OSLog
 import WidgetKit
 #endif
 
+/// The title and icon representing an iCloud sync status.
+public struct iCloudSyncLabel: Labelable {
+    public let title: String
+    public let image: LabelableImage
+}
+
 @available(iOS 17.0, macOS 14, watchOS 10, tvOS 17, *)
 @Observable
 @MainActor
@@ -44,6 +50,38 @@ public class iCloudSyncModel {
     }
     
     var lastEvent: SyncEvent?
+
+    /// The current status title and icon, suitable for reuse in package clients.
+    public var labelInfo: iCloudSyncLabel {
+        if syncInProgress, let lastEvent {
+            return iCloudSyncLabel(title: lastEvent.eventType.userDescription, image: .systemName("arrow.clockwise.icloud"))
+        }
+
+        if let lastEvent {
+            if !lastEvent.succeeded || lastEvent.errorDescription != nil {
+                return iCloudSyncLabel(
+                    title: String(localized: "iCloud Sync Failed", bundle: #bundle, comment: "Sync status view text option."),
+                    image: .systemName("xmark.icloud")
+                )
+            }
+
+            let dateFormat: Date.FormatStyle
+            if Calendar.current.isDateInToday(lastEvent.startDate) {
+                dateFormat = .init(date: .omitted, time: .shortened, capitalizationContext: .middleOfSentence)
+            } else {
+                dateFormat = .init(date: .numeric, time: .shortened, capitalizationContext: .middleOfSentence)
+            }
+            return iCloudSyncLabel(
+                title: String(localized: "Last Synced: \(lastEvent.startDate.formatted(dateFormat))", bundle: #bundle, comment: "Sync status view text option."),
+                image: .systemName("checkmark.icloud")
+            )
+        }
+
+        return iCloudSyncLabel(
+            title: String(localized: "Never Synced", bundle: #bundle, comment: "Sync status before the first operation."),
+            image: .systemName("icloud")
+        )
+    }
     
     func updateSyncStatus(with event: SyncEvent) async {
         lastEvent = event
