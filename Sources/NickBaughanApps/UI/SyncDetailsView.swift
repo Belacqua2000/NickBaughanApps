@@ -20,7 +20,7 @@ public struct SyncDetailsView: View {
     
     public var body: some View {
         Form {
-            FormViewDescription(imageName: "icloud", description: AttributedString(localized: "View the current iCloud Sync Status.", bundle: #bundle, comment: "The iCloud sync status view description."))
+//            FormViewDescription(imageName: "icloud", description: AttributedString(localized: "View the current iCloud Sync Status.", bundle: #bundle, comment: "The iCloud sync status view description."))
             Section {
                 LabeledContent(
                     String(localized: "Status", bundle: #bundle, comment: "iCloud sync details stat title."),
@@ -41,7 +41,7 @@ public struct SyncDetailsView: View {
                     }
                 }
             } header: {
-                Text("Current Sync", bundle: #bundle, comment: "Sync details section header.")
+                Text("Current Status", bundle: #bundle, comment: "Sync details section header.")
 //                    .font(.headline)
 //                    .headerProminence(.increased)
 //                    .textCase(nil)

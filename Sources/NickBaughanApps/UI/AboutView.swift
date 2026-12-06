@@ -124,7 +124,7 @@ public struct AboutView<SectionHeader: View>: View {
                     //                    .listRowBackground(EmptyView())
                     appTitle
                         .font(.system(.title, weight: .bold))
-                    Text("Designed and built with love from Scotland 🏴", bundle: #bundle)
+                    Text("Designed and built with love from Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿", bundle: #bundle)
                 }
                 .multilineTextAlignment(.center)
                 .accessibilityElement(children: .combine)
