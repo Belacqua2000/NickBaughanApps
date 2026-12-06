@@ -11,20 +11,26 @@ import OSLog
 @available(iOS 17.0, tvOS 17.0, macOS 14.0, watchOS 10.0, *)
 @Observable
 @propertyWrapper
-public final class Store<Item: Codable & Sendable> {
+public final class Store<Item: Codable & Equatable & Sendable> {
     
+    /// Assigning an equal value skips persistence and observation.
     public var wrappedValue: Item {
         get {
             access(keyPath: \.wrappedValue)
-            return loadFromUserDefaults()
+            return loadFromUserDefaults() ?? defaultValue
         }
         set {
+            if let storedValue = loadFromUserDefaults() {
+                if newValue == storedValue { return }
+            } else if store.object(forKey: userDefaultsKey) == nil, newValue == defaultValue {
+                return
+            }
             withMutation(keyPath: \.wrappedValue) {
                 saveToUserDefaults(newValue)
             }
         }
     }
-    
+
 //    public var projectedValue: Item { wrappedValue }
     
     let userDefaultsKey: String
@@ -50,9 +56,9 @@ public final class Store<Item: Codable & Sendable> {
         }
     }
     
-    private func loadFromUserDefaults() -> Item {
+    private func loadFromUserDefaults() -> Item? {
         guard let data = store.data(forKey: userDefaultsKey) else {
-            return defaultValue
+            return nil
         }
         
         do {
@@ -63,7 +69,7 @@ public final class Store<Item: Codable & Sendable> {
             return item
         } catch {
             logger.error("Failed to decode value for key \(self.userDefaultsKey)")
-            return defaultValue
+            return nil
         }
     }
 }
